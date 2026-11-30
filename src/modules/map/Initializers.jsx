@@ -1,3 +1,4 @@
+import {agencyQuery, nationwide} from './helpers/Options';
 import global from "./helpers/Global";
 import * as THREE from "three";
 import {MapControls} from "three/addons/controls/MapControls.js";
@@ -55,7 +56,7 @@ const initCamera = (height, width) => {
 
     global.camera.position.set(0, 0, global.options.camera.z);
 
-    if (location.hash === '#all') {
+    if (nationwide) {
         // Frame mainland Norway using the same projection as the stop geometry.
         const x = (17 - global.options.points.minLon) * 2 * global.options.points.maxToX - global.options.points.maxToX;
         const y = (64.8 - global.options.points.minLat) * 2 * global.options.points.maxToY - global.options.points.maxToY;
@@ -71,7 +72,7 @@ const initCamera = (height, width) => {
     controls.dampingFactor = 0.5;
     controls.screenSpacePanning = true;
     controls.minDistance = 0.1;
-    controls.maxDistance = location.hash === "#all" ? 4000 : 1000;
+    controls.maxDistance = nationwide ? 4000 : 1000;
     controls.minPolarAngle = Math.PI / 2;
     controls.rotateSpeed = 0.5;
     controls.zoomSpeed = 1.5;
@@ -127,7 +128,7 @@ const initMapBg = () => {
 
     global.plane = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), global.mapImg);
     global.plane.overdraw = true;
-    global.scene.add(global.plane);
+    if (global.options.scene.map) global.scene.add(global.plane);
 }
 
 const initLineDebug = () => {
@@ -142,7 +143,7 @@ export const initGeometries = () => {
     global.sprite = new THREE.TextureLoader().load(global.options.points.sprite);
 
     let shaderMaterial = new THREE.ShaderMaterial({
-        uniforms: {spriteTexture: {value: global.sprite}},
+        uniforms: {pixelRatio: {value: global.renderer.getPixelRatio()}, spriteTexture: {value: global.sprite}},
         vertexShader: vertexShader,
         fragmentShader: fragmentShader,
         blending: THREE.AdditiveBlending,
@@ -180,15 +181,14 @@ export const initGeometries = () => {
 
 export async function getData(callback) {
     try {
-        const query = location.hash === '#all' ? '?agency=all' : '';
         const read = async (endpoint) => {
-            const response = await fetch(endpoint + query);
+            const response = await fetch(endpoint + agencyQuery);
             if (!response.ok) throw new Error(await response.text());
             return response.json();
         };
         [global.stops, global.journeyData] = await Promise.all([read('/stops'), read('/journeys')]);
         if (!Object.keys(global.journeyData).length) throw new Error('Ingen avganger i dagens rutetabell.');
-        document.querySelector('#source').textContent = location.hash === '#all' ? 'Norge · Rutetabell fra Entur' : 'Ruter · Rutetabell fra Entur';
+        document.querySelector('#source').textContent = nationwide ? 'Norge · Rutetabell fra Entur' : 'Ruter · Rutetabell fra Entur';
         global.renderer.domElement.classList.add('fadein');
         document.getElementById('loading').remove();
         initializeJourneyData();

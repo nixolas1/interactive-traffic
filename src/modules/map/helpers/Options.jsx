@@ -1,6 +1,9 @@
 import global from "./Global";
 import {Color} from "three";
 
+export const nationwide = location.hash !== '#ruter';
+export const agencyQuery = nationwide ? '?agency=all' : '';
+
 const initOptions = () => {
 
     let dividingHour = 7,
@@ -22,7 +25,7 @@ const initOptions = () => {
             bg: '#000000',
             pointColor: [255, 0, 0],
             fog: 0.001,
-            map: true,
+            map: false,
             pointSize: 7,
             pointAlpha: 0.2,
             bgImg: '/sprites/map_blue2.png'
@@ -43,17 +46,17 @@ const initOptions = () => {
         },
         points: {
             sprite: '/sprites/particle3.png',
-            maxCount: location.hash === "#all" ? 32000 : 4000,
+            maxCount: nationwide ? 32000 : 4000,
             lightness: 0.8,
             maxToX: 17.8373,
             maxToY: 36,
             minLat: 59.40913320,
             minLon: 10.25,
-            size: location.hash === "#all" ? 4500 : 200,
+            size: 4,
         },
         line: {
             width: 1,
-            elevation: false,
+            elevation: true,
             heightScale: 1,
             enabled: true,
             random: false,

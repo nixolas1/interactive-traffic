@@ -17,9 +17,9 @@ Open the local address printed by the server. The first load downloads and proce
 
 Click the clock to open the developer controls. Drag to pan, right-drag to orbit, and scroll to zoom. The controls include playback speed, time of day, transport filters and line styling.
 
-Under **Lines**, adjust **Line width (px)** or enable **Stop elevation**. Right-drag to tilt the view and adjust **Height scale** to exaggerate relief. The backend samples the Copernicus 90 m surface model at each stop on first use and caches the result. Stops without a sample use the flat-map height. The lines interpolate between stops.
+Under **Lines**, adjust **Line width (px)** or toggle **Stop elevation**, enabled by default. Right-drag to tilt the view and adjust **Height scale** to exaggerate relief. The backend samples the Copernicus 90 m surface model at each stop on first use and caches the result. Stops without a sample use the flat-map height. The lines interpolate between stops.
 
-The default view starts at 07:00 with accelerated playback. Append `#now` to start at the current time or `#all` for the nationwide timetable and a mainland overview. The detailed background map covers Oslo. The nationwide feed is larger and takes longer to prepare.
+The default view shows mainland Norway at 07:00 with accelerated playback. Append `#now` for the current time or `#ruter` for the Oslo-area timetable. The Oslo background map is hidden by default and can be enabled under **Scene → map**. Vehicle dots grow slightly as you zoom in, up to 1.6 times the **Dot size** setting. The nationwide feed is larger and takes longer to prepare.
 
 ## Timetable API
 

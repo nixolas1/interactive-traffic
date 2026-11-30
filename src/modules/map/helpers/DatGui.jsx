@@ -1,3 +1,4 @@
+import {agencyQuery} from './Options';
 import GUI from 'lil-gui';
 
 import global from './Global'
@@ -21,7 +22,7 @@ export const addGui = (animateFunc) => {
     cam.add(options.camera, "far", 1, 5000).onChange((val) => updateCamera("far", val))
 
     const points = gui.addFolder('Points');
-    points.add(options.points, "size", 0, 10000).onChange((val) => updateSizes(val))
+    points.add(options.points, "size", 1, 16, 0.5).name("Dot size").onChange((val) => updateSizes(val))
     points.add(options.points, "maxToX", 0, 55).onFinishChange(() => initializeJourneyData())
     points.add(options.points, "maxToY", 0, 55).onFinishChange(() => initializeJourneyData())
     points.add(options.points, "minLat", 59.2, 59.6).onFinishChange(() => initializeJourneyData())
@@ -42,12 +43,12 @@ export const addGui = (animateFunc) => {
         else global.renderer.render(global.scene, global.camera);
     }
     let pending;
-    const toggle = line.add(options.line, 'elevation').name('Stop elevation').onChange(async enabled => {
+    async function setElevation(enabled) {
         const status = document.querySelector('#elevation-status');
         if (enabled && !global.elevations) {
             status.textContent = 'Loading stop elevations…';
             try {
-                pending ??= fetch('/elevations' + (location.hash === '#all' ? '?agency=all' : ''))
+                pending ??= fetch('/elevations' + agencyQuery)
                     .then(response => {
                         if (!response.ok) throw new Error('Elevation request failed');
                         return response.json();
@@ -62,9 +63,11 @@ export const addGui = (animateFunc) => {
                 return;
             }
         }
-        status.textContent = options.line.elevation ? 'Elevation · Copernicus WorldDEM-90' : '';
-        rebuild();
-    });
+        status.textContent = '';
+        if (global.journeyData) rebuild();
+    }
+    const toggle = line.add(options.line, 'elevation').name('Stop elevation').onChange(setElevation);
+    setElevation(options.line.elevation);
     line.add(options.line, 'heightScale', 0.25, 10, 0.25).name('Height scale').onFinishChange(rebuild);
     line.add(options.line, "enabled").onChange(() => cleanUp(false))
     line.add(options.line, "detail", 0.001, 10).onFinishChange(() => initializeJourneyData())
