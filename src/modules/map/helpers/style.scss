@@ -65,14 +65,18 @@
     place-items: center;
     width: 42px;
     height: 42px;
-    border: 1px solid #ffffff38;
-    border-radius: 10px;
     color: inherit;
-    background: #151c21;
     cursor: pointer;
 }
 .map-actions svg { width: 21px; height: 21px; fill: currentColor; }
-.map-actions :is(a,button):hover, #settings-close:hover { background: #334047; }
+.map-actions :is(a, button) {
+    border: 0;
+    background: transparent;
+    opacity: 0.75;
+}
+.map-actions :is(a, button):is(:hover, :focus-visible) { opacity: 1; }
+.map-actions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#settings-close:hover { background: #334047; }
 .pointer-idle, .pointer-idle * { cursor: none !important; }
 .pointer-idle .map-actions { opacity: 0; pointer-events: none; }
 #settings-panel {
@@ -90,7 +94,7 @@
     padding: 8px 14px;
 }
 #settings-panel header { font-size: 18px; }
-#settings-close { width: 32px; height: 32px; font-size: 22px; }
+#settings-close { border: 1px solid #ffffff38; border-radius: 10px; background: #151c21; width: 32px; height: 32px; font-size: 22px; }
 #settings-controls .lil-gui {
     --width: 100%; --font-size: 14px; --input-font-size: 13px; --widget-height: 25px;
     --background-color: #192026; --title-background-color: #232c33;
