@@ -1,15 +1,11 @@
-import Dat from 'dat.gui';
+import GUI from 'lil-gui';
 
 import global from './Global'
 import {updateCamera, updateControls, initializeJourneyData, updateScene, cleanUp, updateSizes} from '../Updaters'
 
-const gui = new Dat.GUI({hideable: true, closeOnTop: false});
-
-window.toggleGui = () => {
-    Dat.GUI.toggleHide()
-}
-
-window.toggleGui();
+const gui = new GUI({title: 'Map controls'});
+gui.hide();
+window.toggleGui = () => gui.show(gui._hidden);
 
 // debug tool for changing variables live
 export const addGui = (animateFunc) => {
@@ -51,12 +47,13 @@ export const addGui = (animateFunc) => {
     data.add(options.dataTypes, "1100").onChange(() => initializeJourneyData()).name("Air")
     data.add(options.dataTypes, "all").onChange(() => {
         Object.keys(options.dataTypes).forEach(k => options.dataTypes[k] = true)
-        data.__controllers.forEach(cont => cont.updateDisplay())
+        data.controllers.forEach(cont => cont.updateDisplay())
         initializeJourneyData();
     })
     data.add(options.dataTypes, "none").onChange(() => {
         Object.keys(options.dataTypes).forEach(k => options.dataTypes[k] = false)
-        data.__controllers.forEach(cont => cont.updateDisplay())
+        data.controllers.forEach(cont => cont.updateDisplay())
+        initializeJourneyData();
     })
 
     const anim = gui.addFolder('Animation');

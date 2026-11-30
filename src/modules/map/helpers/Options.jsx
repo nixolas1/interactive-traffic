@@ -18,11 +18,6 @@ const initOptions = () => {
     const endStamp = new Date(new Date(new Date().setDate(new Date().getDate() + 1)).setHours(dividingHour, 0, 0, 0)).getTime();
 
     global.options = {
-        source: {
-            baseUrl: window.location.hostname !== "localhost" ? "/" : "http://localhost:3000/",
-            journeyUrl: "journeys",
-            stopUrl: "stops",
-        },
         scene: {
             bg: '#000000',
             pointColor: [255, 0, 0],
@@ -48,13 +43,13 @@ const initOptions = () => {
         },
         points: {
             sprite: '/sprites/particle3.png',
-            maxCount: 4000,
+            maxCount: location.hash === "#all" ? 32000 : 4000,
             lightness: 0.8,
             maxToX: 17.8373,
             maxToY: 36,
             minLat: 59.40913320,
             minLon: 10.25,
-            size: 200,
+            size: location.hash === "#all" ? 4500 : 200,
             zDivider: 1200
         },
         line: {

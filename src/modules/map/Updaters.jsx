@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import global from './helpers/Global'
-import {addJourneyToAtoms} from './helpers/Atom'
+import {convertJourneyToAtom} from './DataProcessing'
 
 // update state of all particles (position, color, size)
 export const updateParticles = (time) => {
@@ -21,115 +21,57 @@ export const updateParticles = (time) => {
     positions.needsUpdate = true;
 }
 
-// takes raw journey data from journeyFetcher output, converts all to particle objects, and adds them to the atom list
-export const initializeJourneyData = (journeyData=global.journeyData, clear=true, async=true) => {
-    if(clear) {
-        cleanUp()
+// Keep GPU geometry only for journeys visible at the selected time.
+let previousMinute;
+export function cleanUp() {
+    for (const atom of global.activeAtoms) {
+        global.scene.remove(atom.line);
+        atom.line.geometry.dispose();
+        atom.line.material.dispose();
     }
+    global.activeAtoms = [];
+    global.pVisibility.fill(0);
+    previousMinute = undefined;
+}
 
-    for (const time in journeyData) {
-        const timeSlot = journeyData[time];
-        for (const id in timeSlot) {
-            const journey = timeSlot[id];
-            if(async)
-                setTimeout(()=> addJourneyToAtoms(journey, id, time), 0)
-            else
-                addJourneyToAtoms(journey, id, time)
+export function initializeJourneyData() {
+    cleanUp();
+    if (global.journeyData) updateAtomsActiveState(global.options.time.stamp);
+}
 
+export function updateAtomsActiveState(time) {
+    const minute = Math.floor(time / 60000) * 60000;
+    const sequential = minute === previousMinute + 60000;
+    if (!sequential && minute !== previousMinute) cleanUp();
+    if (minute === previousMinute) return;
+    previousMinute = minute;
+    const options = global.options;
+    global.activeAtoms = global.activeAtoms.filter(atom => {
+        if (!options.line.cleanupLines || atom.stop + options.time.extraTime >= time) return true;
+        global.scene.remove(atom.line);
+        atom.line.geometry.dispose();
+        atom.line.material.dispose();
+        global.pVisibility[atom.index] = 0;
+        return false;
+    });
+    const slots = sequential ? [global.journeyData[minute] || {}] :
+        Object.entries(global.journeyData).filter(([start]) => Number(start) <= minute).map(([, trips]) => trips);
+    let index = 0;
+    for (const trips of slots) {
+        for (const [id, trip] of Object.entries(trips)) {
+            if (!options.dataTypes[trip.vehicleType] || trip.endTime + options.time.extraTime < time) continue;
+            while (global.pVisibility[index] && index < global.pVisibility.length) index++;
+            if (index >= global.pVisibility.length) break;
+            const atom = convertJourneyToAtom(trip, id);
+            atom.index = index;
+            global.activeAtoms.push(atom);
+            global.pVisibility[index] = 1;
+            global.pColors.set(atom.color, index * 3);
+            if (options.line.enabled) global.scene.add(atom.line);
         }
     }
-    //todo: clean up old atoms
-}
-
-
-export const initLastHourOfTraffic = (endStamp) => {
-    let start = new Date(endStamp).getTime() - 60 * 60 * 1000;
-
-    while(start < endStamp) {
-        updateAtomsActiveState(start);
-        start += 60000
-    }
-}
-
-// clean up particle arrays and reset geometries
-export const cleanUp = (atoms = true, activeAtoms = true, lines = true) => {
-    if(lines) {
-        for(let atom of global.activeAtoms) {
-            global.scene.remove(atom.line)
-            global.pVisibility[atom.index] = 0;
-        }
-    }
-
-    if(atoms)
-        global.atoms = {};
-
-    if(activeAtoms)
-        global.activeAtoms = [];
-}
-
-// runs each whole minute, cleans up old particles and adds new particles
-export const updateAtomsActiveState = (rawTime) => {
-    const roundTime = Math.floor(rawTime / 10000) * 10000;
-
-    // remove old atoms and disable its particle
-    if(global.options.line.cleanupLines) {
-        removeOldAtoms(rawTime);
-    }
-
-    let count = 0;
-    // add new active
-    if(global.atoms.hasOwnProperty(roundTime)) {
-        count = activateAtoms(roundTime);
-    }
-
-    global.geometry.getAttribute("visible").needsUpdate = true;
-    return count;
-}
-
-// remove atoms from active when the journey is over
-const removeOldAtoms = (rawTime) => {
-    let i = global.activeAtoms.length;
-    const extraTime = global.options.time.extraTime;
-
-    while(i--) {
-        let atom = global.activeAtoms[i];
-        if(atom.stop + extraTime < rawTime ) {
-            global.pVisibility[atom.index] = 0;
-            global.activeAtoms.splice(i, 1);
-
-            if(global.options.line.enabled) {
-                global.scene.remove(atom.line)
-            }
-        }
-    }
-}
-
-// check atoms in the current timeslot and activate them, setting correct color and visibility
-const activateAtoms = (time) => {
-    const currentAtoms = global.atoms[time]
-    let count = 0;
-    for (const atomId in currentAtoms) {
-        let atom = currentAtoms[atomId];
-        count++;
-        atom.index = newAtomIndex();
-        global.activeAtoms.push(atom);
-
-        // particle updates
-        global.pVisibility[atom.index] = 1;
-
-        const colorIndex = atom.index * 3;
-        global.pColors[colorIndex] = atom.color[0];
-        global.pColors[colorIndex + 1] = atom.color[1];
-        global.pColors[colorIndex + 2] = atom.color[2];
-
-        // line update
-        if(global.options.line.enabled) {
-            global.scene.add(atom.line);
-        }
-    }
-
-    global.geometry.getAttribute("color").needsUpdate = true;
-    return count;
+    global.geometry.getAttribute('color').needsUpdate = true;
+    global.geometry.getAttribute('visible').needsUpdate = true;
 }
 
 // get the updated position of a atom, based on the current time.
@@ -147,18 +89,6 @@ const getTripFraction = (start, stop, time) => {
 
     // limit value between 1 and 0
     return fraction > 1 ? 1 : fraction < 0 ? 0 : fraction
-}
-
-// keeps count of new atom's index in the particle array, so the index goes to 0 when the max limit is reached
-const newAtomIndex = () => {
-    const index = global.index;
-    global.index += 1;
-
-    if(global.index > global.options.points.maxCount) {
-        global.index = 0;
-    }
-
-    return index;
 }
 
 // changes background / map color based on time

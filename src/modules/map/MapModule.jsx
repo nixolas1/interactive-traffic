@@ -1,7 +1,6 @@
 import React, {Component} from "react";
 import {addGui} from './helpers/DatGui'
 import {
-    initLastHourOfTraffic,
     updateAtomsActiveState,
     updateColorsByTime,
     updateParticles,
@@ -23,12 +22,13 @@ class MapModule extends Component {
         getData(() => this.start())
         addGui(this.animate) // debug menu
 
-        console.log("Init", global)
+
         this.mount.appendChild(renderer.domElement)
         window.addEventListener( 'resize', this.onWindowResize, false );
     }
 
     componentWillUnmount() {
+        window.removeEventListener("resize", this.onWindowResize);
         this.stop()
         this.mount.removeChild(global.renderer.domElement)
     }
@@ -51,7 +51,7 @@ class MapModule extends Component {
 
     start = () => {
         if (!this.frameId) {
-            initLastHourOfTraffic(global.options.time.stamp)
+            this.prevMinute = undefined
             this.frameId = requestAnimationFrame(this.animate)
         }
     }

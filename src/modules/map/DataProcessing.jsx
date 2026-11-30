@@ -47,7 +47,7 @@ const pointFromStop = (stopId) => {
 
 // take a journey from datasource and convert it to a particle object / Atom
 export const convertJourneyToAtom = (journey, id) => {
-    const color = vehicleTypeToRGBColor(journey.vehicleType, id);
+    const color = vehicleTypeToRGBColor(journey.vehicleType, journey.route);
 
     return new Atom(
         lineFromStops(journey.stops, color, id),
@@ -61,26 +61,18 @@ export const convertJourneyToAtom = (journey, id) => {
 }
 
 // helper for rgb color of vehicle type
-const vehicleTypeToRGBColor = (type, id) => {
-    const color = vehicleTypeToColor(type, id)
+const vehicleTypeToRGBColor = (type, route) => {
+    const color = vehicleTypeToColor(type, route)
     return [color.r, color.g, color.b]
 }
 
 // get the color of a transport type. defined in options.typeColors
-const vehicleTypeToColor = (type, id) => {
+const vehicleTypeToColor = (type, route) => {
     if(!type)
         type = 0;
 
-    if(global.options.line.regionalColored && type === 700) {
-        //RUT:ServiceJourney:12-115751-13010804 get out 12
-        try {
-            const routeNumber = id.split(":")[2].split("-")[0];
-            if(routeNumber >= 100 && routeNumber <= 1000) {
-                type = 701;
-            }
-        } catch (e) {
-            console.error("Journey id malformed:", id);
-        }
+    if (global.options.line.regionalColored && type === 700 && Number(route) >= 100 && Number(route) <= 1000) {
+        type = 701;
     }
 
     if(!global.options.typeColors.hasOwnProperty(type.toString())) {

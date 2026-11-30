@@ -1,21 +1,17 @@
 import global from "./helpers/Global";
 import * as THREE from "three";
-import {MapControls} from "three/examples/js/controls/MapControls";
+import {MapControls} from "three/addons/controls/MapControls.js";
 import {initializeJourneyData, updateIntersection} from "./Updaters";
-import vertexShader from "./shaders/points.vert";
-import fragmentShader from "./shaders/points.frag";
-import ky from "ky";
+import vertexShader from "./shaders/points.vert?raw";
+import fragmentShader from "./shaders/points.frag?raw";
 // import lzutf8 from "lzutf8";
 
-import {AfterimagePass} from 'three/examples/js/postprocessing/AfterimagePass'
-import {UnrealBloomPass} from 'three/examples/js/postprocessing/UnrealBloomPass'
-import {EffectComposer} from 'three/examples/js/postprocessing/EffectComposer'
-import {RenderPass} from 'three/examples/js/postprocessing/RenderPass'
-import {ShaderPass} from 'three/examples/js/postprocessing/ShaderPass'
-import {AfterimageShader} from 'three/examples/js/shaders/AfterimageShader'
-import {LuminosityHighPassShader} from 'three/examples/js/shaders/LuminosityHighPassShader'
-import {CopyShader} from 'three/examples/js/shaders/CopyShader'
-import {FXAAShader} from 'three/examples/js/shaders/FXAAShader'
+import {AfterimagePass} from 'three/addons/postprocessing/AfterimagePass.js'
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js'
+import {FXAAShader} from 'three/addons/shaders/FXAAShader.js'
 
 export const initThree = (mount) => {
     const height = mount.clientHeight,
@@ -59,12 +55,23 @@ const initCamera = (height, width) => {
 
     global.camera.position.set(0, 0, global.options.camera.z);
 
+    if (location.hash === '#all') {
+        // Frame mainland Norway using the same projection as the stop geometry.
+        const x = (17 - global.options.points.minLon) * 2 * global.options.points.maxToX - global.options.points.maxToX;
+        const y = (64.8 - global.options.points.minLat) * 2 * global.options.points.maxToY - global.options.points.maxToY;
+        const z = Math.max(900, 850 / global.camera.aspect);
+        global.camera.far = z + 3000;
+        global.camera.updateProjectionMatrix();
+        global.camera.position.set(x, y, z);
+    }
+
     let controls = new MapControls(global.camera, global.renderer.domElement);
+    controls.target.set(global.camera.position.x, global.camera.position.y, 0);
     controls.enableDamping = true;
     controls.dampingFactor = 0.5;
     controls.screenSpacePanning = true;
     controls.minDistance = 0.1;
-    controls.maxDistance = 1000;
+    controls.maxDistance = location.hash === "#all" ? 4000 : 1000;
     controls.minPolarAngle = Math.PI / 2;
     controls.rotateSpeed = 0.5;
     controls.zoomSpeed = 1.5;
@@ -125,7 +132,7 @@ const initMapBg = () => {
 
 const initLineDebug = () => {
     global.raycaster = new THREE.Raycaster();
-    global.raycaster.linePrecision = 3;
+    global.raycaster.params.Line.threshold = 0.05;
     document.addEventListener('mousedown', () => updateIntersection(false), false);
     document.addEventListener('mouseup', () => updateIntersection(true), false);
 }
@@ -135,7 +142,7 @@ export const initGeometries = () => {
     global.sprite = new THREE.TextureLoader().load(global.options.points.sprite);
 
     let shaderMaterial = new THREE.ShaderMaterial({
-        uniforms: {texture: {value: global.sprite}},
+        uniforms: {spriteTexture: {value: global.sprite}},
         vertexShader: vertexShader,
         fragmentShader: fragmentShader,
         blending: THREE.AdditiveBlending,
@@ -151,10 +158,10 @@ export const initGeometries = () => {
 
     // init empty particle attribute arrays
     // new custom props need to be added to the points shader to have effect
-    global.geometry.addAttribute('position', new THREE.Float32BufferAttribute(new Array(len * 3).fill(0), 3).setDynamic(true));
-    global.geometry.addAttribute('color', new THREE.Float32BufferAttribute(new Array(len * 3).fill(255), 3).setDynamic(true));
-    global.geometry.addAttribute('size', new THREE.Float32BufferAttribute(new Array(len).fill(global.options.points.size), 1).setDynamic(true));
-    global.geometry.addAttribute('visible', new THREE.Float32BufferAttribute(new Array(len).fill(0), 1).setDynamic(true));
+    global.geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Array(len * 3).fill(0), 3).setUsage(THREE.DynamicDrawUsage));
+    global.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Array(len * 3).fill(255), 3).setUsage(THREE.DynamicDrawUsage));
+    global.geometry.setAttribute('size', new THREE.Float32BufferAttribute(new Array(len).fill(global.options.points.size), 1).setUsage(THREE.DynamicDrawUsage));
+    global.geometry.setAttribute('visible', new THREE.Float32BufferAttribute(new Array(len).fill(0), 1).setUsage(THREE.DynamicDrawUsage));
 
     global.particles = new THREE.Points(global.geometry, shaderMaterial);
     global.particles.renderOrder = 1; // makes particles rendered last / on top
@@ -171,40 +178,23 @@ export const initGeometries = () => {
     window.global = global;
 }
 
-export const getData = (callback) => {
-    (async () => {
-        try {
-            const source = global.options.source
-            const hash = window.location.hash.substr(1);
-            const param = hash === "all" ? "?agency=" + hash : "";
-            global.stops = await ky.get(source.baseUrl + source.stopUrl + param, {timeout: 70000}).json();
-            global.journeyData = await ky.get(source.baseUrl + source.journeyUrl + param, {timeout: 70000}).json();
-
-            global.renderer.domElement.classList.add("fadein")
-
-            try {
-                // cache response
-                // localStorage.setItem("stops", JSON.stringify(global.stops))
-                // lzutf8.compressAsync(JSON.stringify(global.journeyData), {outputEncoding: "Base64"}, (result) => {
-                //     localStorage.setItem("journeys", result)
-                // })
-            } catch (e) {
-                console.error("Could not store journey cache", e)
-            }
-        } catch (e) {
-            console.error("Failed to download new journeys", e)
-
-            // fetch cached
-            // global.stops = JSON.parse(localStorage.getItem("stops"))
-            // global.journeyData = JSON.parse(lzutf8.decompress(localStorage.getItem("journeys"), {inputEncoding: "Base64"}))
-        }
-
-        document.getElementById("loading").remove()
-
-        // calculate points and add particles
-        initializeJourneyData(global.journeyData, true, false);
-
-        callback()
-        return true;
-    })();
+export async function getData(callback) {
+    try {
+        const query = location.hash === '#all' ? '?agency=all' : '';
+        const read = async (endpoint) => {
+            const response = await fetch(endpoint + query);
+            if (!response.ok) throw new Error(await response.text());
+            return response.json();
+        };
+        [global.stops, global.journeyData] = await Promise.all([read('/stops'), read('/journeys')]);
+        if (!Object.keys(global.journeyData).length) throw new Error('Ingen avganger i dagens rutetabell.');
+        document.querySelector('#source').textContent = location.hash === '#all' ? 'Norge · Rutetabell fra Entur' : 'Ruter · Rutetabell fra Entur';
+        global.renderer.domElement.classList.add('fadein');
+        document.getElementById('loading').remove();
+        initializeJourneyData();
+        callback();
+    } catch (error) {
+        document.querySelector('.ri-loading__text').textContent = 'Kunne ikke laste rutetabellen. ' + error.message;
+        console.error(error);
+    }
 }

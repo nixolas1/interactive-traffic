@@ -1,0 +1,29 @@
+# Interactive Traffic
+
+An interactive 3D map of Norwegian public transport. It animates vehicles between stops using Entur’s published GTFS timetable. Positions are estimates based on the schedule.
+
+## Run locally
+
+Install Node.js 22.12 or newer and Python 3.9 or newer, then run:
+
+```sh
+npm ci
+npm start
+```
+
+Open the local address printed by the server. The first load downloads and processes the Ruter timetable. Subsequent requests reuse the local service-day cache in `journeyfetcher/output`. Set `PORT` to choose a different port. To serve a production build, run `npm run build` and then `npm run preview`.
+
+## Map controls
+
+Click the clock to open the developer controls. Drag to pan, right-drag to orbit, and scroll to zoom. The controls include playback speed, time of day, transport filters and line styling.
+
+The default view starts at 07:00 with accelerated playback. Append `#now` to start at the current time or `#all` for the nationwide timetable and a mainland overview. The detailed background map covers Oslo. The nationwide feed is larger and takes longer to prepare.
+
+## Timetable API
+
+- `/stops` returns stop names and coordinates.
+- `/journeys` returns scheduled journeys grouped by departure minute.
+- Both accept `agency=ruter` (default), `agency=nsb` (Vy) or `agency=all`. Supply `date=dd-mm-yyyy` for a service date covered by the current feed.
+- `/cacheall` prepares all three feeds for today.
+
+Timetable data is provided by Entur and the transport operators under the Norwegian Licence for Open Government Data (NLOD).

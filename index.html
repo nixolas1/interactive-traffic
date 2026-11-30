@@ -4,12 +4,14 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
         <meta name="theme-color" content="#000000">
+        <link rel="icon" href="/favicon.png">
         <title>Interactive Traffic Norway</title>
     </head>
     <body>
         <div id="root"></div>
         <div id="overlay" class="ri-overlay">
             <div id="time" class="ri-time" onclick="window.toggleGui()"></div>
+            <small id="source">Ruter · Rutetabell fra Entur</small>
             <div id="error" class="ri-error"></div>
         </div>
         <div id="loading" class="ri-loading" style="color: white;">
@@ -21,5 +23,6 @@
                 document.getElementById("error").innerText = JSON.stringify(e);
             }
         </script>
+    <script type="module" src="/src/index.jsx"></script>
     </body>
 </html>
