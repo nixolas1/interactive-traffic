@@ -34,7 +34,8 @@ class MapModule extends Component {
     }
 
     onWindowResize = () => {
-        global.camera.aspect = window.innerWidth / window.innerHeight;
+        global.camera.right = global.camera.top * window.innerWidth / window.innerHeight;
+        global.camera.left = -global.camera.right;
         global.camera.updateProjectionMatrix();
         global.renderer.setSize( window.innerWidth, window.innerHeight );
         if(global.composer) global.composer.setSize( window.innerWidth, window.innerHeight );

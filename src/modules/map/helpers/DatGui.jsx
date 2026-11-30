@@ -129,7 +129,7 @@ export const addGui = () => {
     const advanced = gui.addFolder('Avansert').close();
     const camera = advanced.addFolder('Kamera').close();
     for (const [key, label, min, max] of [
-        ['fov', 'Synsfelt', 1, 175], ['near', 'Nærgrense', 0.001, 100], ['far', 'Fjerngrense', 1, 5000]
+        ['near', 'Nærgrense', 0.001, 100], ['far', 'Fjerngrense', 1, 5000]
     ]) camera.add(global.camera, key, min, max).name(label).onChange(() => global.camera.updateProjectionMatrix());
     const projection = advanced.addFolder('Kartprojeksjon').close();
     for (const [key, label, min, max] of [

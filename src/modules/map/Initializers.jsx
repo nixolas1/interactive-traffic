@@ -47,37 +47,35 @@ export const initThree = (mount) => {
 }
 
 const initCamera = (height, width) => {
-    global.camera = new THREE.PerspectiveCamera(
-        global.options.camera.fov,
-        width / height,
-        global.options.camera.near,
-        global.options.camera.far
-    )
+    const aspect = width / height;
+    const distance = nationwide ? Math.max(900, 850 / aspect) : global.options.camera.z;
+    const halfHeight = distance * Math.tan(THREE.MathUtils.degToRad(global.options.camera.fov / 2));
+    // Zoom the map projection while leaving clearance above elevated routes.
+    const camera = new THREE.OrthographicCamera(-halfHeight * aspect, halfHeight * aspect,
+        halfHeight, -halfHeight, global.options.camera.near, distance + 3000);
+    global.camera = camera;
+    const points = global.options.points;
+    const x = nationwide ? (17 - points.minLon - 0.5) * 2 * points.maxToX : 0;
+    const y = nationwide ? (64.8 - points.minLat - 0.5) * 2 * points.maxToY : 0;
+    camera.position.set(x, y, distance);
 
-    global.camera.position.set(0, 0, global.options.camera.z);
-
-    if (nationwide) {
-        // Frame mainland Norway using the same projection as the stop geometry.
-        const x = (17 - global.options.points.minLon) * 2 * global.options.points.maxToX - global.options.points.maxToX;
-        const y = (64.8 - global.options.points.minLat) * 2 * global.options.points.maxToY - global.options.points.maxToY;
-        const z = Math.max(900, 850 / global.camera.aspect);
-        global.camera.far = z + 3000;
-        global.camera.updateProjectionMatrix();
-        global.camera.position.set(x, y, z);
-    }
-
-    let controls = new MapControls(global.camera, global.renderer.domElement);
-    controls.target.set(global.camera.position.x, global.camera.position.y, 0);
+    const controls = new MapControls(camera, global.renderer.domElement);
+    controls.target.set(x, y, 0);
+    controls.minZoom = halfHeight / 2500;
+    controls.maxZoom = halfHeight / 0.002;
+    const updatePanSpeed = () => {
+        const visibleHeight = (camera.top - camera.bottom) / camera.zoom;
+        controls.panSpeed = 1.8 - 0.8 * THREE.MathUtils.smoothstep(visibleHeight, 5, 100);
+    };
+    controls.addEventListener('change', updatePanSpeed);
+    updatePanSpeed();
     controls.enableDamping = true;
     controls.dampingFactor = 0.5;
     controls.zoomToCursor = true;
     controls.screenSpacePanning = true;
-    controls.minDistance = 0.1;
-    controls.maxDistance = nationwide ? 4000 : 1000;
     controls.minPolarAngle = Math.PI / 2;
     controls.rotateSpeed = 0.5;
     controls.zoomSpeed = 1.5;
-    // controls.panSpeed = 1.5;
     global.controls = controls;
 }
 
