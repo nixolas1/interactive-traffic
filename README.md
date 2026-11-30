@@ -1,5 +1,7 @@
 # Interactive Traffic
 
+[Open the live traffic map](https://interactive-traffic-blond.vercel.app/)
+
 An interactive 3D map of Norwegian public transport. It animates vehicles between stops using Entur’s published GTFS timetable. Positions are estimates based on the schedule.
 
 ## Run locally
