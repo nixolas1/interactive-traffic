@@ -1,7 +1,7 @@
 import GUI from 'lil-gui';
 
 import global from './Global'
-import {updateCamera, updateControls, initializeJourneyData, updateScene, cleanUp, updateSizes} from '../Updaters'
+import {updateCamera, updateControls, initializeJourneyData, updateScene, cleanUp, updateSizes, updateParticles} from '../Updaters'
 
 const gui = new GUI({title: 'Map controls'});
 gui.hide();
@@ -21,7 +21,6 @@ export const addGui = (animateFunc) => {
     cam.add(options.camera, "far", 1, 5000).onChange((val) => updateCamera("far", val))
 
     const points = gui.addFolder('Points');
-    points.add(options.points, "zDivider", 0, 2000).onFinishChange(() => initializeJourneyData())
     points.add(options.points, "size", 0, 10000).onChange((val) => updateSizes(val))
     points.add(options.points, "maxToX", 0, 55).onFinishChange(() => initializeJourneyData())
     points.add(options.points, "maxToY", 0, 55).onFinishChange(() => initializeJourneyData())
@@ -29,6 +28,44 @@ export const addGui = (animateFunc) => {
     points.add(options.points, "minLon", 10,10.5).onFinishChange(() => initializeJourneyData())
 
     const line = gui.addFolder('Lines');
+    line.add(options.line, 'width', 0.5, 10, 0.25).name('Line width (px)').onChange(width => {
+        for (const atom of global.activeAtoms) atom.line.material.linewidth = width;
+        redraw();
+    });
+    const rebuild = () => {
+        initializeJourneyData();
+        if (global.journeyData) updateParticles(options.time.stamp);
+        redraw();
+    };
+    function redraw() {
+        if (global.composer) global.composer.render();
+        else global.renderer.render(global.scene, global.camera);
+    }
+    let pending;
+    const toggle = line.add(options.line, 'elevation').name('Stop elevation').onChange(async enabled => {
+        const status = document.querySelector('#elevation-status');
+        if (enabled && !global.elevations) {
+            status.textContent = 'Loading stop elevations…';
+            try {
+                pending ??= fetch('/elevations' + (location.hash === '#all' ? '?agency=all' : ''))
+                    .then(response => {
+                        if (!response.ok) throw new Error('Elevation request failed');
+                        return response.json();
+                    });
+                global.elevations = await pending;
+            } catch {
+                pending = undefined;
+                if (options.line.elevation) {
+                    toggle.setValue(false);
+                    status.textContent = 'Elevation unavailable. Turn it on again to retry.';
+                }
+                return;
+            }
+        }
+        status.textContent = options.line.elevation ? 'Elevation · Copernicus WorldDEM-90' : '';
+        rebuild();
+    });
+    line.add(options.line, 'heightScale', 0.25, 10, 0.25).name('Height scale').onFinishChange(rebuild);
     line.add(options.line, "enabled").onChange(() => cleanUp(false))
     line.add(options.line, "detail", 0.001, 10).onFinishChange(() => initializeJourneyData())
     line.add(options.line, "opacity", 0, 1).onFinishChange(() => initializeJourneyData())

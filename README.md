@@ -17,6 +17,8 @@ Open the local address printed by the server. The first load downloads and proce
 
 Click the clock to open the developer controls. Drag to pan, right-drag to orbit, and scroll to zoom. The controls include playback speed, time of day, transport filters and line styling.
 
+Under **Lines**, adjust **Line width (px)** or enable **Stop elevation**. Right-drag to tilt the view and adjust **Height scale** to exaggerate relief. The backend samples the Copernicus 90 m surface model at each stop on first use and caches the result. Stops without a sample use the flat-map height. The lines interpolate between stops.
+
 The default view starts at 07:00 with accelerated playback. Append `#now` to start at the current time or `#all` for the nationwide timetable and a mainland overview. The detailed background map covers Oslo. The nationwide feed is larger and takes longer to prepare.
 
 ## Timetable API
@@ -27,3 +29,5 @@ The default view starts at 07:00 with accelerated playback. Append `#now` to sta
 - `/cacheall` prepares all three feeds for today.
 
 Timetable data is provided by Entur and the transport operators under the Norwegian Licence for Open Government Data (NLOD).
+
+Stop elevations produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.

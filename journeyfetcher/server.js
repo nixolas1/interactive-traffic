@@ -1,3 +1,4 @@
+import { elevations } from './elevations.js';
 import express from 'express';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -22,7 +23,7 @@ function prepare(agency, day) {
     return jobs.get(key);
 }
 
-app.get(['/stops', '/journeys'], async (req, res) => {
+app.get(['/stops', '/journeys', '/elevations'], async (req, res) => {
     const {agency = 'ruter', date} = req.query;
     if (!['ruter', 'all', 'nsb'].includes(agency)) return res.status(400).send('Unknown agency');
     let day = today();
@@ -34,6 +35,10 @@ app.get(['/stops', '/journeys'], async (req, res) => {
     }
     try {
         const folder = await prepare(agency, day);
+        if (req.path === '/elevations') {
+            const bytes = await elevations(folder);
+            return res.type('json').set('Content-Encoding', 'gzip').send(bytes);
+        }
         res.type('json').set('Content-Encoding', 'gzip').sendFile(path.join(folder, req.path.slice(1) + '.json.gz'));
     } catch (error) {
         console.error(error.message);

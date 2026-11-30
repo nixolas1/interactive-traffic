@@ -50,9 +50,11 @@ const initOptions = () => {
             minLat: 59.40913320,
             minLon: 10.25,
             size: location.hash === "#all" ? 4500 : 200,
-            zDivider: 1200
         },
         line: {
+            width: 1,
+            elevation: false,
+            heightScale: 1,
             enabled: true,
             random: false,
             custom: false,

@@ -1,4 +1,7 @@
-import {BufferGeometry, CatmullRomCurve3, Color, Line, LineBasicMaterial, Vector3} from "three";
+import {CatmullRomCurve3, Color, Vector3} from "three";
+import {Line2} from 'three/addons/lines/Line2.js';
+import {LineGeometry} from 'three/addons/lines/LineGeometry.js';
+import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
 import global from './helpers/Global'
 import {Atom} from "./helpers/Atom";
 
@@ -13,16 +16,13 @@ export const lineFromStops = (stops, color, id) => {
 
     const spline = new CatmullRomCurve3(vectors)
     const points = spline.getPoints(stops.length * global.options.line.detail)
-    let geometry = new BufferGeometry().setFromPoints( points );
-    let line = null;
-
-    if(global.options.line.random) {
-        line = new Line(geometry);
-    } else {
-        const lineColor = global.options.line.custom ? new Color(global.options.line.customColor) : new Color(color[0], color[1],color[2])
-        let material =  new LineBasicMaterial({color: lineColor, alphaTest: 0.1, opacity: global.options.line.opacity, transparent: true })
-        line = new Line(geometry, material);
-    }
+    const geometry = new LineGeometry().setPositions(points.flatMap(p => [p.x, p.y, p.z]));
+    const style = global.options.line;
+    const lineColor = style.random ? new Color(Math.random() * 0xffffff)
+        : style.custom ? new Color(style.customColor) : new Color(...color);
+    const material = new LineMaterial({color: lineColor.getHex(), linewidth: style.width,
+        opacity: style.opacity, transparent: true});
+    const line = new Line2(geometry, material);
 
     line["spline"] = spline;
     line["atomId"] = id;
@@ -40,7 +40,8 @@ const pointFromStop = (stopId) => {
 
         y = (stop.lat - calc.minLat) * doubleToY - calc.maxToY,
         x = (stop.lon - calc.minLon) * doubleToX - calc.maxToX,
-        z = stop.elevation ? stop.elevation / calc.zDivider : 0.1;
+        meters = global.options.line.elevation ? global.elevations?.[stopId] : 0,
+        z = 0.1 + (meters ?? 0) * global.options.line.heightScale / 1200;
 
     return [x, y, z];
 }
