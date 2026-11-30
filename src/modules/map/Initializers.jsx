@@ -70,6 +70,7 @@ const initCamera = (height, width) => {
     controls.target.set(global.camera.position.x, global.camera.position.y, 0);
     controls.enableDamping = true;
     controls.dampingFactor = 0.5;
+    controls.zoomToCursor = true;
     controls.screenSpacePanning = true;
     controls.minDistance = 0.1;
     controls.maxDistance = nationwide ? 4000 : 1000;
@@ -188,7 +189,6 @@ export async function getData(callback) {
         };
         [global.stops, global.journeyData] = await Promise.all([read('/stops'), read('/journeys')]);
         if (!Object.keys(global.journeyData).length) throw new Error('Ingen avganger i dagens rutetabell.');
-        document.querySelector('#source').textContent = nationwide ? 'Norge · Rutetabell fra Entur' : 'Ruter · Rutetabell fra Entur';
         global.renderer.domElement.classList.add('fadein');
         document.getElementById('loading').remove();
         initializeJourneyData();

@@ -45,3 +45,55 @@
         opacity: 1;
     }
 }
+
+.map-actions, #settings-panel {
+    position: fixed;
+    right: 16px;
+    z-index: 2;
+    color: #f3f5f6;
+    font: 15px DIN, sans-serif;
+}
+.map-actions {
+    top: 16px;
+    display: flex;
+    gap: 6px;
+    transition: opacity 160ms;
+}
+.map-actions a, .map-actions button, #settings-close {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 1px solid #ffffff38;
+    border-radius: 10px;
+    color: inherit;
+    background: #151c21;
+    cursor: pointer;
+}
+.map-actions svg { width: 21px; height: 21px; fill: currentColor; }
+.map-actions :is(a,button):hover, #settings-close:hover { background: #334047; }
+.pointer-idle, .pointer-idle * { cursor: none !important; }
+.pointer-idle .map-actions { opacity: 0; pointer-events: none; }
+#settings-panel {
+    top: 66px;
+    width: min(330px, calc(100vw - 32px));
+    max-height: calc(100dvh - 82px);
+    overflow: auto;
+    background: #192026;
+    border: 1px solid #ffffff38;
+    border-radius: 12px;
+    box-shadow: 0 8px 32px #0009;
+}
+#settings-panel header, .settings-time {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 14px;
+}
+#settings-panel header { font-size: 18px; }
+#settings-close { width: 32px; height: 32px; font-size: 22px; }
+#settings-controls .lil-gui {
+    --width: 100%; --font-size: 14px; --input-font-size: 13px; --widget-height: 25px;
+    --background-color: #192026; --title-background-color: #232c33;
+    --widget-color: #354149; --name-width: 53%;
+}
+.settings-time input { color-scheme: dark; font: inherit; }

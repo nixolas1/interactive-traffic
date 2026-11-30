@@ -1,39 +1,78 @@
 import {agencyQuery} from './Options';
 import GUI from 'lil-gui';
+import gear from '@primer/octicons/build/svg/gear-24.svg?raw';
+import github from '@primer/octicons/build/svg/mark-github-24.svg?raw';
 
 import global from './Global'
-import {updateCamera, updateControls, initializeJourneyData, updateScene, cleanUp, updateSizes, updateParticles} from '../Updaters'
+import {initializeJourneyData, updateScene, updateSizes, updateParticles} from '../Updaters'
 
-const gui = new GUI({title: 'Map controls'});
-gui.hide();
-window.toggleGui = () => gui.show(gui._hidden);
+const panel = document.querySelector('#settings-panel');
+const settings = document.querySelector('#settings-button');
+const close = document.querySelector('#settings-close');
+settings.innerHTML = gear;
+document.querySelector('#github-link').innerHTML = github;
 
-// debug tool for changing variables live
-export const addGui = (animateFunc) => {
-    let options = global.options;
+function showPanel(open) {
+    panel.hidden = !open;
+    settings.setAttribute('aria-expanded', String(open));
+    if (open) close.focus({preventScroll: true});
+    else settings.focus({preventScroll: true});
+}
+window.toggleGui = () => showPanel(panel.hidden);
+settings.onclick = window.toggleGui;
+close.onclick = () => showPanel(false);
 
-    const cam = gui.addFolder('Camera');
-    // cam.add(options.camera, "x", -1, 1).onChange(() => updateControls())
-    // cam.add(options.camera, "y", -1, 1).onChange(() => updateControls())
-    // cam.add(options.camera, "z", -6, 6).onChange(() => updateControls())
-    // cam.add(options.camera, "autoRotate", -100, 100).onChange(() => updateControls())
-    cam.add(options.camera, "fov", 1, 250).onChange((val) => updateCamera("fov", val))
-    cam.add(options.camera, "near", 0, 100).onChange((val) => updateCamera("near", val))
-    cam.add(options.camera, "far", 1, 5000).onChange((val) => updateCamera("far", val))
+let idleTimer;
+function wake(autoHide) {
+    clearTimeout(idleTimer);
+    document.body.classList.remove('pointer-idle');
+    if (autoHide) idleTimer = setTimeout(() => document.body.classList.add('pointer-idle'), 3000);
+}
+for (const event of ['pointermove', 'pointerdown']) {
+    window.addEventListener(event, e => wake(e.pointerType === 'mouse'), {passive: true});
+}
+window.addEventListener('wheel', () => wake(true), {passive: true});
+window.addEventListener('keydown', e => {
+    wake(false);
+    if (e.key === 'Escape' && !panel.hidden) showPanel(false);
+});
+wake(matchMedia('(hover: hover)').matches);
 
-    const points = gui.addFolder('Points');
-    points.add(options.points, "size", 1, 16, 0.5).name("Dot size").onChange((val) => updateSizes(val))
-    points.add(options.points, "maxToX", 0, 55).onFinishChange(() => initializeJourneyData())
-    points.add(options.points, "maxToY", 0, 55).onFinishChange(() => initializeJourneyData())
-    points.add(options.points, "minLat", 59.2, 59.6).onFinishChange(() => initializeJourneyData())
-    points.add(options.points, "minLon", 10,10.5).onFinishChange(() => initializeJourneyData())
-
-    const line = gui.addFolder('Lines');
-    line.add(options.line, 'width', 0.5, 10, 0.25).name('Line width (px)').onChange(width => {
+export const addGui = () => {
+    const options = global.options;
+    const gui = new GUI({container: document.querySelector('#settings-controls'), title: 'Kartvalg'});
+    gui.$title.style.display = 'none';
+    const playback = gui.addFolder('Avspilling');
+    playback.add(options.anim, 'speedMulti', {'Pause': 0, 'Sanntid': 1, '5×': 5, '20×': 20, '50×': 50, '100×': 100}).name('Hastighet');
+    const timeRow = document.createElement('label');
+    timeRow.className = 'settings-time';
+    timeRow.textContent = 'Klokkeslett';
+    const clock = document.createElement('input');
+    clock.type = 'time';
+    timeRow.append(clock);
+    playback.$children.append(timeRow);
+    const syncClock = () => {
+        if (document.activeElement !== clock) clock.value = global.timeElement.textContent || '07:00';
+    };
+    new MutationObserver(syncClock).observe(global.timeElement, {childList: true});
+    syncClock();
+    clock.onchange = () => {
+        if (!clock.value) return;
+        const [hours, minutes] = clock.value.split(':').map(Number);
+        const date = new Date(options.time.startTime);
+        date.setHours(hours, minutes, 0, 0);
+        if (+date < options.time.startTime) date.setDate(date.getDate() + 1);
+        options.time.stamp = +date;
+        rebuild();
+    };
+    const line = gui.addFolder('Kartvisning');
+    line.add(options.points, 'size', 1, 16, 0.5).name('Prikkstørrelse').onChange(updateSizes);
+    line.add(options.line, 'enabled').name('Vis rutelinjer').onChange(rebuild);
+    line.add(options.line, 'width', 0.5, 10, 0.25).name('Linjebredde (px)').onChange(width => {
         for (const atom of global.activeAtoms) atom.line.material.linewidth = width;
         redraw();
     });
-    const rebuild = () => {
+    function rebuild() {
         initializeJourneyData();
         if (global.journeyData) updateParticles(options.time.stamp);
         redraw();
@@ -46,7 +85,7 @@ export const addGui = (animateFunc) => {
     async function setElevation(enabled) {
         const status = document.querySelector('#elevation-status');
         if (enabled && !global.elevations) {
-            status.textContent = 'Loading stop elevations…';
+            status.textContent = 'Henter stopphøyder…';
             try {
                 pending ??= fetch('/elevations' + agencyQuery)
                     .then(response => {
@@ -58,7 +97,7 @@ export const addGui = (animateFunc) => {
                 pending = undefined;
                 if (options.line.elevation) {
                     toggle.setValue(false);
-                    status.textContent = 'Elevation unavailable. Turn it on again to retry.';
+                    status.textContent = 'Kunne ikke hente stopphøyder. Slå på valget igjen for å prøve på nytt.';
                 }
                 return;
             }
@@ -66,55 +105,46 @@ export const addGui = (animateFunc) => {
         status.textContent = '';
         if (global.journeyData) rebuild();
     }
-    const toggle = line.add(options.line, 'elevation').name('Stop elevation').onChange(setElevation);
+    const toggle = line.add(options.line, 'elevation').name('Følg stopphøyder').onChange(setElevation);
     setElevation(options.line.elevation);
-    line.add(options.line, 'heightScale', 0.25, 10, 0.25).name('Height scale').onFinishChange(rebuild);
-    line.add(options.line, "enabled").onChange(() => cleanUp(false))
-    line.add(options.line, "detail", 0.001, 10).onFinishChange(() => initializeJourneyData())
-    line.add(options.line, "opacity", 0, 1).onFinishChange(() => initializeJourneyData())
-    line.add(options.line, "regionalColored").onChange(() => initializeJourneyData())
-    line.add(options.line, "random").onChange(() => initializeJourneyData())
-    line.add(options.line, "custom").onChange(() => initializeJourneyData())
-    line.addColor(options.line, "customColor").onFinishChange(() => initializeJourneyData())
-    line.add(options.line, "cleanupLines")
+    line.add(options.line, 'heightScale', 0.25, 10, 0.25).name('Høydeforstørrelse').onFinishChange(rebuild);
+    line.add(options.scene, 'map').name('Bakgrunnskart over Oslo').onChange(value => updateScene('map', value));
+    const data = gui.addFolder('Transportmidler').close();
+    for (const [code, label] of Object.entries({
+        0: 'Annen transport', 100: 'Tog', 401: 'T-bane', 700: 'Buss', 701: 'Regionbuss',
+        900: 'Trikk', 1000: 'Båt', 1100: 'Fly'
+    })) data.add(options.dataTypes, code).name(label).onChange(rebuild);
 
-    const data = gui.addFolder('Data');
-    data.add(options.dataTypes, "700").onChange(() => initializeJourneyData()).name("Bus")
-    data.add(options.dataTypes, "100").onChange(() => initializeJourneyData()).name("Train")
-    data.add(options.dataTypes, "401").onChange(() => initializeJourneyData()).name("Metro")
-    data.add(options.dataTypes, "900").onChange(() => initializeJourneyData()).name("Tram")
-    data.add(options.dataTypes, "1000").onChange(() => initializeJourneyData()).name("Boat")
-    data.add(options.dataTypes, "1100").onChange(() => initializeJourneyData()).name("Air")
-    data.add(options.dataTypes, "all").onChange(() => {
-        Object.keys(options.dataTypes).forEach(k => options.dataTypes[k] = true)
-        data.controllers.forEach(cont => cont.updateDisplay())
-        initializeJourneyData();
-    })
-    data.add(options.dataTypes, "none").onChange(() => {
-        Object.keys(options.dataTypes).forEach(k => options.dataTypes[k] = false)
-        data.controllers.forEach(cont => cont.updateDisplay())
-        initializeJourneyData();
-    })
+    const filters = [...data.controllers];
+    const setAll = enabled => {
+        for (const filter of filters) {
+            options.dataTypes[filter.property] = enabled;
+            filter.updateDisplay();
+        }
+        rebuild();
+    };
+    data.add({show: () => setAll(true)}, 'show').name('Velg alle');
+    data.add({hide: () => setAll(false)}, 'hide').name('Fjern alle');
 
-    const anim = gui.addFolder('Animation');
-    anim.add(options.anim, "speedMulti", 0, 100)
-    anim.add(options.time, "extraTime", 0, 1000000)
-
-    const time = gui.addFolder('Time');
-    time.add(options.time, "stamp",
-        options.time.startTime,
-        options.time.endTime - 10000,
-    ).onFinishChange(() => cleanUp(false))
-
-    const scene = gui.addFolder('Scene');
-    scene.add(options.scene, "map").onChange((val) => updateScene("map", val))
-    scene.add(options.scene, "fog", 0, 1).onChange((val) => updateScene("fog", val))
-    scene.addColor(options.scene, "bg").onChange((val) => updateScene("bg", val))
-
-
-    const debug = gui.addFolder('Debug');
-    debug.add(global.debug, "active", 0, 4000).listen()
-    debug.add(options.time, "date", 1, 31).listen()
-    debug.add(options.debug, "debug").name("Debug lines")
-    debug.add(options.debug, "pause").onChange(()=>animateFunc())
+    const advanced = gui.addFolder('Avansert').close();
+    const camera = advanced.addFolder('Kamera').close();
+    for (const [key, label, min, max] of [
+        ['fov', 'Synsfelt', 1, 175], ['near', 'Nærgrense', 0.001, 100], ['far', 'Fjerngrense', 1, 5000]
+    ]) camera.add(global.camera, key, min, max).name(label).onChange(() => global.camera.updateProjectionMatrix());
+    const projection = advanced.addFolder('Kartprojeksjon').close();
+    for (const [key, label, min, max] of [
+        ['maxToX', 'Øst–vest-skala', 0, 55], ['maxToY', 'Nord–sør-skala', 0, 55],
+        ['minLat', 'Breddegrad', 59.2, 59.6], ['minLon', 'Lengdegrad', 10, 10.5]
+    ]) projection.add(options.points, key, min, max).name(label).onFinishChange(rebuild);
+    advanced.add(options.line, 'detail', 1, 10, 1).name('Kurvedetaljer').onFinishChange(rebuild);
+    advanced.add(options.line, 'opacity', 0, 1).name('Linjestyrke').onFinishChange(rebuild);
+    advanced.add(options.line, 'regionalColored').name('Egen regionbussfarge').onChange(rebuild);
+    advanced.add(options.line, 'random').name('Tilfeldige linjefarger').onChange(rebuild);
+    advanced.add(options.line, 'custom').name('Bruk valgt linjefarge').onChange(rebuild);
+    advanced.addColor(options.line, 'customColor').name('Linjefarge').onFinishChange(rebuild);
+    advanced.add(options.line, 'cleanupLines').name('Skjul avsluttede ruter');
+    advanced.add(options.time, 'extraTime', 0, 1000000).name('Ettervisning (ms)');
+    advanced.add(options.scene, 'fog', 0, 1).name('Tåke').onChange(value => updateScene('fog', value));
+    advanced.addColor(options.scene, 'bg').name('Bakgrunnsfarge').onChange(value => updateScene('bg', value));
+    advanced.add(options.debug, 'debug').name('Vis rute-ID ved klikk');
 }

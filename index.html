@@ -11,10 +11,18 @@
         <div id="root"></div>
         <div id="overlay" class="ri-overlay">
             <div id="time" class="ri-time" onclick="window.toggleGui()"></div>
-            <small id="source">Rutetabell fra Entur</small>
+            <small id="source">Rutetabell</small>
             <div id="elevation-status" role="status"></div>
             <div id="error" class="ri-error"></div>
         </div>
+        <nav class="map-actions" aria-label="Kartverktøy">
+            <button id="settings-button" aria-label="Innstillinger" title="Innstillinger" aria-controls="settings-panel" aria-expanded="false"></button>
+            <a id="github-link" href="https://github.com/nixolas1/interactive-traffic" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"></a>
+        </nav>
+        <aside id="settings-panel" aria-label="Kartinnstillinger" hidden>
+            <header><strong>Innstillinger</strong><button id="settings-close" aria-label="Lukk innstillinger">×</button></header>
+            <div id="settings-controls"></div>
+        </aside>
         <div id="loading" class="ri-loading" style="color: white;">
             <div class="rds-splash-animation rds-splash-animation--large rds-splash-animation--red"><span class="rds-splash-animation__line rds-splash-animation__line--left"></span><span class="rds-splash-animation__line rds-splash-animation__line--top"></span><span class="rds-splash-animation__line rds-splash-animation__line--right"></span><span class="rds-splash-animation__line rds-splash-animation__line--bottom"></span></div>
             <h2 class="ri-loading__text">Henter busser, båter, trikker, t-baner, tog, fly...</h2>

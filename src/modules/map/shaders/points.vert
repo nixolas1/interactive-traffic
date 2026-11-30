@@ -11,8 +11,8 @@ void main() {
     vColor = color;
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
     vVisible = visible;
-    // Allow a little growth from country to street level while keeping routes legible.
-    float zoomScale = clamp(pow(900.0 / max(1.0, -mvPosition.z), 0.12), 1.0, 1.6);
+    // Emphasize vehicles at national scale and keep city streets readable.
+    float zoomScale = mix(1.5, 3.0, smoothstep(20.0, 850.0, -mvPosition.z));
     gl_PointSize = size * zoomScale * pixelRatio;
     gl_Position = projectionMatrix * mvPosition;
 }
