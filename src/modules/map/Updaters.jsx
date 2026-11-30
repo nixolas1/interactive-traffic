@@ -1,3 +1,4 @@
+import {clockTime} from './helpers/timetable';
 import * as THREE from "three";
 import global from './helpers/Global'
 import {convertJourneyToAtom} from './DataProcessing'
@@ -25,7 +26,7 @@ export const updateParticles = (time) => {
 let previousMinute;
 export function cleanUp() {
     for (const atom of global.activeAtoms) {
-        global.scene.remove(atom.line);
+        global.routes.remove(atom.line);
         atom.line.geometry.dispose();
         atom.line.material.dispose();
     }
@@ -48,7 +49,7 @@ export function updateAtomsActiveState(time) {
     const options = global.options;
     global.activeAtoms = global.activeAtoms.filter(atom => {
         if (!options.line.cleanupLines || atom.stop + options.time.extraTime >= time) return true;
-        global.scene.remove(atom.line);
+        global.routes.remove(atom.line);
         atom.line.geometry.dispose();
         atom.line.material.dispose();
         global.pVisibility[atom.index] = 0;
@@ -67,7 +68,7 @@ export function updateAtomsActiveState(time) {
             global.activeAtoms.push(atom);
             global.pVisibility[index] = 1;
             global.pColors.set(atom.color, index * 3);
-            if (options.line.enabled) global.scene.add(atom.line);
+            if (options.line.enabled) global.routes.add(atom.line);
         }
     }
     global.geometry.getAttribute('color').needsUpdate = true;
@@ -154,7 +155,7 @@ export const updateDebugData = (date) => {
 
     if(seconds !== oldSecond && global.options.time) {
         oldSecond = seconds;
-        global.timeElement.innerText = date.toTimeString().substr(0, 5);
+        global.timeElement.innerText = clockTime(date);
     }
 }
 
@@ -199,7 +200,7 @@ export const updateIntersection = (clear) => {
     }
 
     global.raycaster.setFromCamera( global.mouse, global.camera );
-    let intersects = global.raycaster.intersectObjects( global.scene.children );
+    let intersects = global.raycaster.intersectObjects( global.routes.children );
     if ( intersects.length > 0 ) {
         if (intersected !== intersects[0].object) {
             intersected = intersects[0].object;

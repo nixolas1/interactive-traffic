@@ -11,8 +11,9 @@ void main() {
     vColor = color;
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
     vVisible = visible;
-    // Emphasize vehicles at national scale and keep city streets readable.
-    float zoomScale = mix(2.0, 3.0, smoothstep(20.0, 980.0, 2.0 / projectionMatrix[1][1]));
-    gl_PointSize = size * zoomScale * pixelRatio;
+    // Interpolate across zoom levels (each doubling of map scale counts equally).
+    float span = 2.0 / projectionMatrix[1][1];
+    float country = smoothstep(log2(12.0), log2(1039.0), log2(span));
+    gl_PointSize = size * mix(1.0, 0.3, country) * pixelRatio;
     gl_Position = projectionMatrix * mvPosition;
 }

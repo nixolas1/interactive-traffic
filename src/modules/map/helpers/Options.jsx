@@ -1,24 +1,14 @@
 import global from "./Global";
 import {Color} from "three";
 
-export const nationwide = location.hash !== '#ruter';
-export const agencyQuery = nationwide ? '?agency=all' : '';
+import {clockTime, nationwide, serviceTime} from './timetable';
 
 const initOptions = () => {
-
-    let dividingHour = 7,
-        dividingMinute = 0,
-        defaultSpeed = 20;
-
-    if(window.location.hash.substr(1) === "now") {
-        dividingHour = new Date().getHours();
-        dividingMinute = new Date().getMinutes();
-        defaultSpeed = 1;
-    }
-    // today at 03:00
-    const startStamp = new Date(new Date().setHours(dividingHour, dividingMinute, 0, 0)).getTime();
-    //tomorrow at 03:00 (sorry, but js Date is not smart)
-    const endStamp = new Date(new Date(new Date().setDate(new Date().getDate() + 1)).setHours(dividingHour, 0, 0, 0)).getTime();
+    const realtime = location.hash === '#now';
+    const [hour, minute] = realtime ? clockTime(Date.now()).split(':').map(Number) : [7, 0];
+    const startStamp = serviceTime(hour, minute);
+    const endStamp = serviceTime(hour, minute, true);
+    const defaultSpeed = realtime ? 1 : 20;
 
     global.options = {
         scene: {
@@ -28,7 +18,7 @@ const initOptions = () => {
             map: false,
             pointSize: 7,
             pointAlpha: 0.2,
-            bgImg: '/sprites/map_blue2.png'
+            bgImg: import.meta.env.BASE_URL + 'sprites/map_blue2.png'
         },
         camera: {
             speed: 0.005,
@@ -45,14 +35,14 @@ const initOptions = () => {
             far: 1000,
         },
         points: {
-            sprite: '/sprites/particle3.png',
+            sprite: import.meta.env.BASE_URL + 'sprites/particle3.png',
             maxCount: nationwide ? 32000 : 4000,
             lightness: 0.8,
             maxToX: 17.8373,
             maxToY: 36,
             minLat: 59.40913320,
             minLon: 10.25,
-            size: 4,
+            size: 10,
         },
         line: {
             width: 1,

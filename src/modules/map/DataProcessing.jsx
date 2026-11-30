@@ -20,8 +20,7 @@ export const lineFromStops = (stops, color, id) => {
     const style = global.options.line;
     const lineColor = style.random ? new Color(Math.random() * 0xffffff)
         : style.custom ? new Color(style.customColor) : new Color(...color);
-    const material = new LineMaterial({color: lineColor.getHex(), linewidth: style.width,
-        opacity: style.opacity, transparent: true});
+    const material = new LineMaterial({color: lineColor.getHex(), linewidth: style.width});
     const line = new Line2(geometry, material);
 
     line["spline"] = spline;

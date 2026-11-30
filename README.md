@@ -11,15 +11,19 @@ npm ci
 npm start
 ```
 
-Open the local address printed by the server. The first load downloads and processes the Ruter timetable. Subsequent requests reuse the local service-day cache in `journeyfetcher/output`. Set `PORT` to choose a different port. To serve a production build, run `npm run build` and then `npm run preview`.
+Open the local address printed by the server. The first load downloads and processes the nationwide timetable. Subsequent requests reuse the local service-day cache in `journeyfetcher/output`. Set `PORT` to choose a different port.
+
+## Deploy
+
+Run `npm run build` and publish the complete `dist/` directory to a static host. The build bundles the Norway and Ruter journeys, stops and elevations for the build date in Oslo. Visitors replay that service day even months later. Rebuild to publish a newer timetable. Run `npm run preview` to try the snapshot locally.
 
 ## Map controls
 
-Click the settings gear or the clock to open **Innstillinger**. The corner buttons and mouse pointer hide after three seconds of mouse inactivity. Drag to pan, right-drag to orbit, and scroll to zoom toward the pointer. The controls include playback speed, time of day, transport filters and line styling.
+Click the settings gear or the clock to open **Innstillinger**. The corner buttons and mouse pointer hide after three seconds of mouse inactivity. Drag to pan, right-drag to tilt and rotate around the point under the pointer, and scroll to zoom toward the pointer. The controls include playback speed, time of day, transport filters and line styling.
 
 Under **Kartvisning**, adjust **Linjebredde (px)** or toggle **Følg stopphøyder**, enabled by default. Right-drag to tilt the view and adjust **Høydeforstørrelse** to exaggerate relief. The backend samples the Copernicus 90 m surface model at each stop on first use and caches the result. Stops without a sample use the flat-map height. The lines interpolate between stops.
 
-The default view shows mainland Norway at 07:00 with accelerated playback. Append `#now` for the current time or `#ruter` for the Oslo-area timetable. The Oslo background map is hidden by default and can be enabled under **Kartvisning → Bakgrunnskart over Oslo**. Vehicle dots are larger in the national overview and shrink as you zoom into a city. Adjust **Prikkstørrelse** to change their size. The nationwide feed is larger and takes longer to prepare.
+The default view shows mainland Norway at 07:00 with accelerated playback. Append `#now` for the current time or `#ruter` for the Oslo-area timetable. The Oslo background map is hidden by default and can be enabled under **Kartvisning → Bakgrunnskart over Oslo**. Vehicle dots grow smoothly from 3 pixels in the national overview to 10 pixels at Oslo scale. Adjust **Prikkstørrelse** to change their size. The nationwide feed is larger and takes longer to prepare.
 
 ## Timetable API
 

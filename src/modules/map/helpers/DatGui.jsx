@@ -1,4 +1,4 @@
-import {agencyQuery} from './Options';
+import {readTimetable, serviceTime} from './timetable';
 import GUI from 'lil-gui';
 import gear from '@primer/octicons/build/svg/gear-24.svg?raw';
 import github from '@primer/octicons/build/svg/mark-github-24.svg?raw';
@@ -59,10 +59,8 @@ export const addGui = () => {
     clock.onchange = () => {
         if (!clock.value) return;
         const [hours, minutes] = clock.value.split(':').map(Number);
-        const date = new Date(options.time.startTime);
-        date.setHours(hours, minutes, 0, 0);
-        if (+date < options.time.startTime) date.setDate(date.getDate() + 1);
-        options.time.stamp = +date;
+        const stamp = serviceTime(hours, minutes);
+        options.time.stamp = stamp < options.time.startTime ? serviceTime(hours, minutes, true) : stamp;
         rebuild();
     };
     const line = gui.addFolder('Kartvisning');
@@ -87,11 +85,7 @@ export const addGui = () => {
         if (enabled && !global.elevations) {
             status.textContent = 'Henter stopphøyder…';
             try {
-                pending ??= fetch('/elevations' + agencyQuery)
-                    .then(response => {
-                        if (!response.ok) throw new Error('Elevation request failed');
-                        return response.json();
-                    });
+                pending ??= readTimetable('elevations');
                 global.elevations = await pending;
             } catch {
                 pending = undefined;
@@ -137,7 +131,7 @@ export const addGui = () => {
         ['minLat', 'Breddegrad', 59.2, 59.6], ['minLon', 'Lengdegrad', 10, 10.5]
     ]) projection.add(options.points, key, min, max).name(label).onFinishChange(rebuild);
     advanced.add(options.line, 'detail', 1, 10, 1).name('Kurvedetaljer').onFinishChange(rebuild);
-    advanced.add(options.line, 'opacity', 0, 1).name('Linjestyrke').onFinishChange(rebuild);
+    advanced.add(options.line, 'opacity', 0, 1).name('Linjestyrke').onChange(redraw);
     advanced.add(options.line, 'regionalColored').name('Egen regionbussfarge').onChange(rebuild);
     advanced.add(options.line, 'random').name('Tilfeldige linjefarger').onChange(rebuild);
     advanced.add(options.line, 'custom').name('Bruk valgt linjefarge').onChange(rebuild);

@@ -1,4 +1,6 @@
-import {agencyQuery, nationwide} from './helpers/Options';
+import {installRouteLayer} from './RouteLayer';
+import {installCursorOrbit} from './cursorOrbit';
+import {readTimetable, nationwide} from './helpers/timetable';
 import global from "./helpers/Global";
 import * as THREE from "three";
 import {MapControls} from "three/addons/controls/MapControls.js";
@@ -27,6 +29,9 @@ export const initThree = (mount) => {
     //ADD SCENE
     global.scene = new THREE.Scene()
     global.scene.fog = new THREE.FogExp2(0x000000, global.options.scene.fog);
+
+    global.routes = new THREE.Scene();
+    installRouteLayer(global.scene, global.routes, global.options.line);
 
     //ADD CAMERA
     initCamera(height, width);
@@ -57,7 +62,8 @@ const initCamera = (height, width) => {
     const points = global.options.points;
     const x = nationwide ? (17 - points.minLon - 0.5) * 2 * points.maxToX : 0;
     const y = nationwide ? (64.8 - points.minLat - 0.5) * 2 * points.maxToY : 0;
-    camera.position.set(x, y, distance);
+    camera.up.set(0, 0, 1);
+    camera.position.set(x, y - distance * 0.00001, distance);
 
     const controls = new MapControls(camera, global.renderer.domElement);
     controls.target.set(x, y, 0);
@@ -73,9 +79,11 @@ const initCamera = (height, width) => {
     controls.dampingFactor = 0.5;
     controls.zoomToCursor = true;
     controls.screenSpacePanning = true;
-    controls.minPolarAngle = Math.PI / 2;
+    controls.maxPolarAngle = Math.PI * 0.49;
     controls.rotateSpeed = 0.5;
     controls.zoomSpeed = 1.5;
+    controls.update();
+    installCursorOrbit(controls, global.routes);
     global.controls = controls;
 }
 
@@ -180,12 +188,7 @@ export const initGeometries = () => {
 
 export async function getData(callback) {
     try {
-        const read = async (endpoint) => {
-            const response = await fetch(endpoint + agencyQuery);
-            if (!response.ok) throw new Error(await response.text());
-            return response.json();
-        };
-        [global.stops, global.journeyData] = await Promise.all([read('/stops'), read('/journeys')]);
+        [global.stops, global.journeyData] = await Promise.all([readTimetable('stops'), readTimetable('journeys')]);
         if (!Object.keys(global.journeyData).length) throw new Error('Ingen avganger i dagens rutetabell.');
         global.renderer.domElement.classList.add('fadein');
         document.getElementById('loading').remove();
